@@ -1,0 +1,672 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Online Quiz App</title>
+
+  <!-- Google Font -->
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet"/>
+
+  <!-- React & Babel loaded from CDN (no installation needed) -->
+  <script src="https://unpkg.com/react@18/umd/react.development.js"></script>
+  <script src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+
+  <style>
+    /* ─────────────────────────────────────────
+       GLOBAL STYLES
+    ───────────────────────────────────────── */
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      font-family: 'Poppins', sans-serif;
+      background: #f0f4ff;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    /* Main white card in the center */
+    .card {
+      background: #ffffff;
+      border-radius: 20px;
+      padding: 40px 36px;
+      width: 100%;
+      max-width: 580px;
+      box-shadow: 0 8px 40px rgba(99, 102, 241, 0.12);
+    }
+
+    /* ─────────────────────────────────────────
+       WELCOME SCREEN
+    ───────────────────────────────────────── */
+    .welcome-emoji   { font-size: 60px; text-align: center; margin-bottom: 16px; }
+    .welcome-title   { font-size: 28px; font-weight: 700; text-align: center; color: #1e1b4b; margin-bottom: 8px; }
+    .welcome-desc    { font-size: 14px; color: #6b7280; text-align: center; line-height: 1.6; margin-bottom: 32px; }
+
+    /* Info boxes: Questions / Time / Topics */
+    .info-row        { display: flex; gap: 12px; margin-bottom: 32px; }
+    .info-box        { flex: 1; background: #f5f3ff; border-radius: 12px; padding: 14px; text-align: center; }
+    .info-box .num   { font-size: 22px; font-weight: 700; color: #4f46e5; }
+    .info-box .lbl   { font-size: 11px; color: #6b7280; margin-top: 2px; }
+
+    /* ─────────────────────────────────────────
+       QUIZ SCREEN
+    ───────────────────────────────────────── */
+
+    /* Top bar: question number + score */
+    .quiz-topbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 16px;
+      font-size: 13px;
+      color: #6b7280;
+      font-weight: 500;
+    }
+    .quiz-topbar span { color: #4f46e5; font-weight: 700; }
+
+    /* Progress bar */
+    .progress-bar {
+      height: 6px;
+      background: #e5e7eb;
+      border-radius: 99px;
+      margin-bottom: 28px;
+      overflow: hidden;
+    }
+    .progress-fill {
+      height: 100%;
+      background: linear-gradient(90deg, #6366f1, #818cf8);
+      border-radius: 99px;
+      transition: width 0.4s ease;
+    }
+
+    /* Category tag above question */
+    .category-tag {
+      display: inline-block;
+      background: #ede9fe;
+      color: #5b21b6;
+      font-size: 11px;
+      font-weight: 600;
+      padding: 4px 12px;
+      border-radius: 99px;
+      margin-bottom: 14px;
+      letter-spacing: 0.04em;
+    }
+
+    /* Question text */
+    .question-text {
+      font-size: 18px;
+      font-weight: 600;
+      color: #1e1b4b;
+      line-height: 1.5;
+      margin-bottom: 24px;
+    }
+
+    /* Answer option buttons */
+    .options { display: flex; flex-direction: column; gap: 10px; }
+
+    .option-btn {
+      width: 100%;
+      padding: 14px 18px;
+      border-radius: 12px;
+      border: 2px solid #e5e7eb;
+      background: #fafafa;
+      font-family: 'Poppins', sans-serif;
+      font-size: 14px;
+      font-weight: 500;
+      color: #374151;
+      cursor: pointer;
+      text-align: left;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      transition: all 0.2s;
+    }
+    .option-btn:hover:not(:disabled) {
+      border-color: #6366f1;
+      background: #f5f3ff;
+      transform: translateX(4px);
+    }
+    /* Letter badge (A, B, C, D) */
+    .opt-letter {
+      width: 28px; height: 28px;
+      border-radius: 8px;
+      background: #e5e7eb;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 12px; font-weight: 700;
+      flex-shrink: 0;
+      transition: all 0.2s;
+    }
+
+    /* Green = correct answer */
+    .option-btn.correct {
+      border-color: #22c55e;
+      background: #f0fdf4;
+      color: #15803d;
+    }
+    .option-btn.correct .opt-letter { background: #22c55e; color: #fff; }
+
+    /* Red = wrong answer user picked */
+    .option-btn.wrong {
+      border-color: #ef4444;
+      background: #fef2f2;
+      color: #b91c1c;
+    }
+    .option-btn.wrong .opt-letter { background: #ef4444; color: #fff; }
+
+    /* Feedback message after answering */
+    .feedback {
+      margin-top: 16px;
+      padding: 12px 16px;
+      border-radius: 10px;
+      font-size: 13px;
+      font-weight: 600;
+    }
+    .feedback.correct { background: #f0fdf4; color: #15803d; border: 1px solid #bbf7d0; }
+    .feedback.wrong   { background: #fef2f2; color: #b91c1c; border: 1px solid #fecaca; }
+
+    /* Next / Submit button */
+    .next-btn {
+      margin-top: 20px;
+      width: 100%;
+      padding: 14px;
+      background: #4f46e5;
+      color: #fff;
+      font-family: 'Poppins', sans-serif;
+      font-size: 15px;
+      font-weight: 600;
+      border: none;
+      border-radius: 12px;
+      cursor: pointer;
+      transition: background 0.2s, transform 0.1s;
+    }
+    .next-btn:hover  { background: #4338ca; transform: translateY(-1px); }
+    .next-btn:active { transform: translateY(0); }
+
+    /* ─────────────────────────────────────────
+       RESULT SCREEN
+    ───────────────────────────────────────── */
+    .result-emoji  { font-size: 64px; text-align: center; margin-bottom: 12px; }
+    .result-title  { font-size: 26px; font-weight: 700; color: #1e1b4b; text-align: center; margin-bottom: 6px; }
+    .result-score  { font-size: 40px; font-weight: 700; color: #4f46e5; text-align: center; margin-bottom: 6px; }
+    .result-sub    { font-size: 13px; color: #6b7280; text-align: center; margin-bottom: 28px; }
+
+    /* Correct / Wrong / Skipped counts */
+    .stats-row      { display: flex; gap: 12px; margin-bottom: 28px; }
+    .stat-box       { flex: 1; border-radius: 12px; padding: 14px; text-align: center; }
+    .stat-box .val  { font-size: 22px; font-weight: 700; }
+    .stat-box .lbl  { font-size: 11px; margin-top: 2px; }
+    .stat-box.green { background: #f0fdf4; }
+    .stat-box.green .val { color: #22c55e; }
+    .stat-box.green .lbl { color: #15803d; }
+    .stat-box.red   { background: #fef2f2; }
+    .stat-box.red   .val { color: #ef4444; }
+    .stat-box.red   .lbl { color: #b91c1c; }
+    .stat-box.blue  { background: #eff6ff; }
+    .stat-box.blue  .val { color: #3b82f6; }
+    .stat-box.blue  .lbl { color: #1d4ed8; }
+
+    /* Answer review list */
+    .review-title { font-size: 13px; font-weight: 700; color: #6b7280; text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 12px; }
+    .review-list  { display: flex; flex-direction: column; gap: 8px; margin-bottom: 24px; max-height: 280px; overflow-y: auto; }
+
+    .review-item {
+      background: #f9fafb;
+      border-radius: 10px;
+      padding: 12px 14px;
+      border-left: 4px solid #e5e7eb;
+      font-size: 13px;
+    }
+    .review-item.ok   { border-left-color: #22c55e; }
+    .review-item.bad  { border-left-color: #ef4444; }
+    .review-item .r-q { color: #374151; font-weight: 500; margin-bottom: 4px; }
+    .review-item .r-a { color: #6b7280; font-size: 12px; }
+    .review-item .r-a span { font-weight: 600; }
+    .review-item.ok  .r-a span { color: #22c55e; }
+    .review-item.bad .r-a span { color: #ef4444; }
+
+    /* Play again button */
+    .play-again {
+      width: 100%;
+      padding: 14px;
+      background: #4f46e5;
+      color: #fff;
+      font-family: 'Poppins', sans-serif;
+      font-size: 15px;
+      font-weight: 600;
+      border: none;
+      border-radius: 12px;
+      cursor: pointer;
+      transition: background 0.2s;
+    }
+    .play-again:hover { background: #4338ca; }
+
+    /* Start button (reuse next-btn style) */
+    .start-btn {
+      width: 100%;
+      padding: 15px;
+      background: #4f46e5;
+      color: #fff;
+      font-family: 'Poppins', sans-serif;
+      font-size: 16px;
+      font-weight: 600;
+      border: none;
+      border-radius: 12px;
+      cursor: pointer;
+      transition: background 0.2s;
+    }
+    .start-btn:hover { background: #4338ca; }
+  </style>
+</head>
+<body>
+
+<!-- React will render everything inside this div -->
+<div id="root"></div>
+
+<script type="text/babel">
+
+// ─────────────────────────────────────────────────────
+//  QUIZ DATA  — All questions, options, and answers
+// ─────────────────────────────────────────────────────
+const questions = [
+  {
+    id: 1,
+    category: "HTML",
+    question: "What does HTML stand for?",
+    options: [
+      "Hyper Text Makeup Language",
+      "Hyper Text Markup Language",
+      "High Text Markup Language",
+      "Hyper Transfer Markup Language"
+    ],
+    answer: 1   // index of correct option (B)
+  },
+  {
+    id: 2,
+    category: "CSS",
+    question: "Which CSS property is used to change the text color?",
+    options: ["font-color", "text-color", "color", "foreground-color"],
+    answer: 2
+  },
+  {
+    id: 3,
+    category: "JavaScript",
+    question: "Which keyword declares a variable that cannot be reassigned?",
+    options: ["var", "let", "const", "static"],
+    answer: 2
+  },
+  {
+    id: 4,
+    category: "React",
+    question: "Which hook is used to add state to a functional component?",
+    options: ["useEffect", "useRef", "useState", "useContext"],
+    answer: 2
+  },
+  {
+    id: 5,
+    category: "JavaScript",
+    question: "What does DOM stand for?",
+    options: [
+      "Document Object Model",
+      "Data Object Model",
+      "Document Oriented Markup",
+      "Display Output Module"
+    ],
+    answer: 0
+  },
+  {
+    id: 6,
+    category: "React",
+    question: "In React, what are 'props'?",
+    options: [
+      "CSS properties for styling",
+      "Data passed from parent to child component",
+      "State variables",
+      "React lifecycle methods"
+    ],
+    answer: 1
+  },
+  {
+    id: 7,
+    category: "HTML",
+    question: "Which tag is used to link an external CSS file?",
+    options: ["<css>", "<style>", "<link>", "<script>"],
+    answer: 2
+  },
+  {
+    id: 8,
+    category: "CSS",
+    question: "Which display value turns an element into a flex container?",
+    options: ["block", "flex", "inline", "grid"],
+    answer: 1
+  },
+  {
+    id: 9,
+    category: "JavaScript",
+    question: "Which method adds an item to the end of an array?",
+    options: ["push()", "pop()", "shift()", "unshift()"],
+    answer: 0
+  },
+  {
+    id: 10,
+    category: "React",
+    question: "JSX stands for?",
+    options: [
+      "JavaScript XML",
+      "Java Syntax Extension",
+      "JSON Extension",
+      "JavaScript XHR"
+    ],
+    answer: 0
+  }
+];
+
+// Letter labels for the 4 options
+const LETTERS = ["A", "B", "C", "D"];
+
+
+// ─────────────────────────────────────────────────────
+//  COMPONENT 1: WelcomeScreen
+//  Shows the title, info, and a Start button
+// ─────────────────────────────────────────────────────
+function WelcomeScreen({ onStart }) {
+  return (
+    <div className="card">
+      <div className="welcome-emoji">🧠</div>
+      <h1 className="welcome-title">Online Quiz App</h1>
+      <p className="welcome-desc">
+        Test your knowledge of HTML, CSS, JavaScript and React.<br/>
+        Select the correct option for each question!
+      </p>
+
+      {/* Info boxes */}
+      <div className="info-row">
+        <div className="info-box">
+          <div className="num">10</div>
+          <div className="lbl">Questions</div>
+        </div>
+        <div className="info-box">
+          <div className="num">4</div>
+          <div className="lbl">Topics</div>
+        </div>
+        <div className="info-box">
+          <div className="num">10</div>
+          <div className="lbl">Max Score</div>
+        </div>
+      </div>
+
+      {/* When user clicks this, quiz starts */}
+      <button className="start-btn" onClick={onStart}>
+        🚀 Start Quiz
+      </button>
+    </div>
+  );
+}
+
+
+// ─────────────────────────────────────────────────────
+//  COMPONENT 2: QuizScreen
+//  Shows one question at a time with 4 option buttons
+// ─────────────────────────────────────────────────────
+function QuizScreen({ question, questionIndex, totalQuestions, score, onAnswer, onNext }) {
+
+  // selectedOption = which button the user clicked (null means not answered yet)
+  const [selectedOption, setSelectedOption] = React.useState(null);
+
+  // answered = true once user picks an option
+  const [answered, setAnswered] = React.useState(false);
+
+  // When user clicks an option button
+  function handleOptionClick(optionIndex) {
+    if (answered) return;           // ignore extra clicks after answering
+    setSelectedOption(optionIndex); // remember which button was clicked
+    setAnswered(true);              // mark as answered
+    onAnswer(optionIndex);          // tell parent (App) the answer
+  }
+
+  // When user clicks Next / Submit
+  function handleNext() {
+    setSelectedOption(null);  // reset for next question
+    setAnswered(false);
+    onNext();
+  }
+
+  // Figure out button color class for each option
+  function getOptionClass(index) {
+    if (!answered) return "";                       // no color before answering
+    if (index === question.answer) return "correct"; // always highlight correct
+    if (index === selectedOption) return "wrong";    // highlight wrong pick
+    return "";
+  }
+
+  // Progress = how many questions done out of total
+  const progress = (questionIndex / totalQuestions) * 100;
+  const isLastQuestion = questionIndex === totalQuestions - 1;
+
+  return (
+    <div className="card">
+
+      {/* Top bar: Q number and current score */}
+      <div className="quiz-topbar">
+        <div>Question <span>{questionIndex + 1}</span> / {totalQuestions}</div>
+        <div>Score: <span>{score}</span></div>
+      </div>
+
+      {/* Progress bar shows how far along the quiz is */}
+      <div className="progress-bar">
+        <div className="progress-fill" style={{ width: progress + "%" }} />
+      </div>
+
+      {/* Category tag (HTML / CSS / JS / React) */}
+      <span className="category-tag">{question.category}</span>
+
+      {/* The question text */}
+      <p className="question-text">{question.question}</p>
+
+      {/* The 4 answer options */}
+      <div className="options">
+        {question.options.map((option, index) => (
+          <button
+            key={index}
+            className={"option-btn " + getOptionClass(index)}
+            onClick={() => handleOptionClick(index)}
+            disabled={answered}   // disable all buttons after answering
+          >
+            <span className="opt-letter">{LETTERS[index]}</span>
+            {option}
+          </button>
+        ))}
+      </div>
+
+      {/* Feedback message shown after answering */}
+      {answered && (
+        <div className={"feedback " + (selectedOption === question.answer ? "correct" : "wrong")}>
+          {selectedOption === question.answer
+            ? "✅ Correct! Well done."
+            : "❌ Wrong! The correct answer was: " + question.options[question.answer]
+          }
+        </div>
+      )}
+
+      {/* Next / Submit button appears only after answering */}
+      {answered && (
+        <button className="next-btn" onClick={handleNext}>
+          {isLastQuestion ? "📊 View Results" : "Next Question →"}
+        </button>
+      )}
+    </div>
+  );
+}
+
+
+// ─────────────────────────────────────────────────────
+//  COMPONENT 3: ResultScreen
+//  Shows final score, stats, and answer review
+// ─────────────────────────────────────────────────────
+function ResultScreen({ score, totalQuestions, userAnswers, onRestart }) {
+
+  const wrong = totalQuestions - score;
+
+  // Decide emoji based on score
+  function getEmoji() {
+    const pct = (score / totalQuestions) * 100;
+    if (pct === 100) return "🏆";
+    if (pct >= 70)  return "🎉";
+    if (pct >= 40)  return "😊";
+    return "😅";
+  }
+
+  function getMessage() {
+    const pct = (score / totalQuestions) * 100;
+    if (pct === 100) return "Perfect Score!";
+    if (pct >= 70)  return "Great Job!";
+    if (pct >= 40)  return "Good Effort!";
+    return "Keep Practicing!";
+  }
+
+  return (
+    <div className="card">
+
+      {/* Score summary at top */}
+      <div className="result-emoji">{getEmoji()}</div>
+      <h2 className="result-title">{getMessage()}</h2>
+      <div className="result-score">{score} / {totalQuestions}</div>
+      <p className="result-sub">You scored {score} out of {totalQuestions} questions</p>
+
+      {/* Correct / Wrong counts */}
+      <div className="stats-row">
+        <div className="stat-box green">
+          <div className="val">{score}</div>
+          <div className="lbl">✅ Correct</div>
+        </div>
+        <div className="stat-box red">
+          <div className="val">{wrong}</div>
+          <div className="lbl">❌ Wrong</div>
+        </div>
+        <div className="stat-box blue">
+          <div className="val">{Math.round((score / totalQuestions) * 100)}%</div>
+          <div className="lbl">📊 Accuracy</div>
+        </div>
+      </div>
+
+      {/* Question-by-question review */}
+      <div className="review-title">📋 Answer Review</div>
+      <div className="review-list">
+        {questions.map((q, i) => {
+          const userPick = userAnswers[i];
+          const isCorrect = userPick === q.answer;
+          return (
+            <div key={q.id} className={"review-item " + (isCorrect ? "ok" : "bad")}>
+              <div className="r-q">Q{i + 1}. {q.question}</div>
+              <div className="r-a">
+                Your answer: <span>{q.options[userPick]}</span>
+                {!isCorrect && <> &nbsp;| Correct: <span style={{color:"#22c55e"}}>{q.options[q.answer]}</span></>}
+              </div>
+            </div>
+          );
+        })}
+      </div>
+
+      {/* Play again */}
+      <button className="play-again" onClick={onRestart}>
+        🔄 Play Again
+      </button>
+    </div>
+  );
+}
+
+
+// ─────────────────────────────────────────────────────
+//  MAIN COMPONENT: App
+//  Controls which screen to show (welcome / quiz / result)
+// ─────────────────────────────────────────────────────
+function App() {
+
+  // screen = "welcome" | "quiz" | "result"
+  const [screen, setScreen] = React.useState("welcome");
+
+  // Which question are we on (0 to 9)
+  const [currentIndex, setCurrentIndex] = React.useState(0);
+
+  // How many correct answers so far
+  const [score, setScore] = React.useState(0);
+
+  // Store what the user picked for each question
+  const [userAnswers, setUserAnswers] = React.useState([]);
+
+  // Called when user clicks "Start Quiz"
+  function startQuiz() {
+    setScreen("quiz");
+    setCurrentIndex(0);
+    setScore(0);
+    setUserAnswers([]);
+  }
+
+  // Called when user selects an answer
+  function handleAnswer(selectedIndex) {
+    // Save the user's pick
+    setUserAnswers(prev => [...prev, selectedIndex]);
+
+    // If correct, add 1 to score
+    if (selectedIndex === questions[currentIndex].answer) {
+      setScore(prev => prev + 1);
+    }
+  }
+
+  // Called when user clicks "Next Question" or "View Results"
+  function handleNext() {
+    if (currentIndex + 1 < questions.length) {
+      setCurrentIndex(prev => prev + 1);  // go to next question
+    } else {
+      setScreen("result");                 // all done — show result
+    }
+  }
+
+  // Called when user clicks "Play Again"
+  function restartQuiz() {
+    setScreen("welcome");
+  }
+
+  // ── Render the right screen ──
+  return (
+    <div style={{ padding: "20px" }}>
+
+      {screen === "welcome" && (
+        <WelcomeScreen onStart={startQuiz} />
+      )}
+
+      {screen === "quiz" && (
+        <QuizScreen
+          question={questions[currentIndex]}
+          questionIndex={currentIndex}
+          totalQuestions={questions.length}
+          score={score}
+          onAnswer={handleAnswer}
+          onNext={handleNext}
+        />
+      )}
+
+      {screen === "result" && (
+        <ResultScreen
+          score={score}
+          totalQuestions={questions.length}
+          userAnswers={userAnswers}
+          onRestart={restartQuiz}
+        />
+      )}
+
+    </div>
+  );
+}
+
+// ─────────────────────────────────────────────────────
+//  Mount the App component into the #root div
+// ─────────────────────────────────────────────────────
+const root = ReactDOM.createRoot(document.getElementById("root"));
+root.render(<App />);
+
+</script>
+</body>
+</html>
